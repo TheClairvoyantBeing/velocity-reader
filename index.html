@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,6 +9,7 @@
     <script>
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css">
     <style>
         :root {
             --bg-color: #121212;
@@ -41,7 +43,8 @@
         }
 
         #word-display {
-            font-family: 'Courier New', Courier, monospace; /* Monospace for stability */
+            font-family: 'Courier New', Courier, monospace;
+            /* Monospace for stability */
             font-size: 5rem;
             font-weight: bold;
             display: flex;
@@ -55,10 +58,10 @@
         .w-left {
             color: var(--text-red);
             text-align: right;
-            width: 45%; 
+            width: 45%;
             display: inline-block;
         }
-        
+
         .w-pivot {
             color: var(--text-white);
             text-align: center;
@@ -66,9 +69,10 @@
             position: relative;
             z-index: 10;
         }
-        
+
         /* Guide lines */
-        .w-pivot::before, .w-pivot::after {
+        .w-pivot::before,
+        .w-pivot::after {
             content: '';
             position: absolute;
             left: 50%;
@@ -77,8 +81,14 @@
             height: 10px;
             background-color: #333;
         }
-        .w-pivot::before { top: -15px; }
-        .w-pivot::after { bottom: -15px; }
+
+        .w-pivot::before {
+            top: -15px;
+        }
+
+        .w-pivot::after {
+            bottom: -15px;
+        }
 
         .w-right {
             color: var(--text-red);
@@ -129,6 +139,7 @@
         button.secondary {
             background-color: #333;
         }
+
         button.secondary:hover {
             background-color: #444;
         }
@@ -148,7 +159,7 @@
         #file-input {
             display: none;
         }
-        
+
         .upload-btn {
             background-color: #333;
             border: 1px dashed #666;
@@ -158,6 +169,7 @@
             cursor: pointer;
             display: inline-block;
         }
+
         .upload-btn:hover {
             border-color: var(--ui-accent);
             color: white;
@@ -173,8 +185,11 @@
         /* Loading overlay */
         #loading {
             position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.8);
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
             display: none;
             justify-content: center;
             align-items: center;
@@ -182,8 +197,74 @@
             z-index: 1000;
         }
 
+        /* Visual Selector Overlay */
+        #visual-selector {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #0f0f0f;
+            display: none;
+            flex-direction: column;
+            z-index: 500;
+        }
+
+        #vs-header {
+            padding: 15px;
+            background: #1e1e1e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+        }
+
+        #vs-content {
+            flex: 1;
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        #pdf-wrapper {
+            position: relative;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            /* Ensure the text layer sits exactly on top */
+            display: inline-block;
+        }
+
+        /* Improved Text Layer CSS */
+        .textLayer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+            line-height: 1.0;
+            opacity: 0.8;
+            mix-blend-mode: screen;
+            /* Better for dark mode */
+        }
+
+        .textLayer span {
+            color: transparent;
+            position: absolute;
+            white-space: pre;
+            cursor: pointer;
+            transform-origin: 0% 0%;
+        }
+
+        .textLayer span:hover {
+            background-color: rgba(255, 71, 87, 0.4);
+            border-radius: 2px;
+            cursor: pointer;
+        }
     </style>
 </head>
+
 <body>
 
     <div id="reader-container">
@@ -192,15 +273,45 @@
         </div>
     </div>
 
+    <!-- Visual Page Selector Overlay -->
+    <div id="visual-selector">
+        <div id="vs-header">
+            <span>Select a word to start reading from</span>
+            <div>
+                <button id="vs-prev" class="secondary">Prev Page</button>
+                <span id="vs-page-num" style="margin: 0 10px;">Page 1</span>
+                <button id="vs-next" class="secondary">Next Page</button>
+                <button id="vs-close" style="margin-left: 20px;">Cancel</button>
+            </div>
+        </div>
+        <div id="vs-content">
+            <div id="pdf-wrapper">
+                <canvas id="pdf-canvas"></canvas>
+                <div id="text-layer" class="textLayer"></div>
+            </div>
+        </div>
+    </div>
+
     <div id="controls-container">
         <!-- Progress Bar -->
         <div style="width: 100%; height: 4px; background: #333; border-radius: 2px; overflow: hidden;">
-            <div id="progress-fill" style="width: 0%; height: 100%; background: var(--ui-accent); transition: width 0.1s;"></div>
+            <div id="progress-fill"
+                style="width: 0%; height: 100%; background: var(--ui-accent); transition: width 0.1s;"></div>
         </div>
 
         <div class="row">
             <label for="file-input" class="upload-btn">📂 Open PDF</label>
             <input type="file" id="file-input" accept=".pdf">
+
+            <button id="btn-visual-select" class="secondary" title="Select start position visually">👁 Visual
+                Select</button>
+
+            <div class="slider-group">
+                <span>Page:</span>
+                <input type="number" id="page-input" min="1" value="1"
+                    style="width: 60px; padding: 5px; background: #333; color: white; border: 1px solid #555; border-radius: 4px;">
+                <span id="page-count" style="color: #666;">/ 1</span>
+            </div>
 
             <div class="slider-group">
                 <span>Speed:</span>
@@ -226,10 +337,15 @@
     <script>
         // State
         let words = ["Upload", "a", "PDF", "to", "start", "reading."];
+        let pageMap = [0]; // Index of the first word for each page. pageMap[0] = word index for page 1.
         let currentIndex = 0;
         let isPlaying = false;
         let wpm = 250;
         let timer = null;
+        let totalPages = 1;
+
+        let loadedPdfDocument = null;
+        let currentVisualPage = 1;
 
         // Elements
         const wordDisplay = document.getElementById('word-display');
@@ -240,10 +356,22 @@
         const resetBtn = document.getElementById('btn-reset');
         const wpmSlider = document.getElementById('wpm-slider');
         const wpmDisplay = document.getElementById('wpm-display');
+        const pageInput = document.getElementById('page-input');
+        const pageCountSpan = document.getElementById('page-count');
         const progressFill = document.getElementById('progress-fill');
         const wordCounter = document.getElementById('word-counter');
         const timeRemaining = document.getElementById('time-remaining');
         const loading = document.getElementById('loading');
+
+        // Visual Selector Elements
+        const visualSelector = document.getElementById('visual-selector');
+        const btnVisualSelect = document.getElementById('btn-visual-select');
+        const vsClose = document.getElementById('vs-close');
+        const vsPrev = document.getElementById('vs-prev');
+        const vsNext = document.getElementById('vs-next');
+        const vsPageNum = document.getElementById('vs-page-num');
+        const pdfCanvas = document.getElementById('pdf-canvas');
+        const textLayerDiv = document.getElementById('text-layer');
 
         // Logic: Optimal Recognition Point (ORP)
         function getPivotIndex(word) {
@@ -258,32 +386,50 @@
         function renderWord(word) {
             if (!word) return;
             const pivotIdx = getPivotIndex(word);
-            
+
             const leftPart = word.substring(0, pivotIdx);
             const pivotChar = word.substring(pivotIdx, pivotIdx + 1);
             const rightPart = word.substring(pivotIdx + 1);
 
-            // We use standard HTML injection.
-            // Note: In a production app, be careful with HTML injection, but for simple text reading it's standard.
             wordDisplay.innerHTML = `
                 <span class="w-left">${leftPart}</span><span class="w-pivot">${pivotChar}</span><span class="w-right">${rightPart}</span>
             `;
         }
 
+        function getCurrentPage() {
+            // Find page where pageMap[i] <= currentIndex
+            for (let i = pageMap.length - 1; i >= 0; i--) {
+                if (currentIndex >= pageMap[i]) return i + 1;
+            }
+            return 1;
+        }
+
         function updateUI() {
             renderWord(words[currentIndex]);
-            
+
             // Progress
             const total = words.length;
             const progress = ((currentIndex + 1) / total) * 100;
             progressFill.style.width = `${progress}%`;
             wordCounter.textContent = `${currentIndex + 1} / ${total}`;
-            
+
+            // Sync Page Input (only if not focused to avoid fighting user)
+            if (document.activeElement !== pageInput) {
+                pageInput.value = getCurrentPage();
+            }
+
             // Time remaining
             const wordsLeft = total - currentIndex;
             const minutesLeft = wordsLeft / wpm;
             const secondsLeft = Math.floor(minutesLeft * 60);
-            timeRemaining.textContent = secondsLeft < 60 ? `${secondsLeft}s` : `${Math.floor(minutesLeft)}m ${secondsLeft % 60}s`;
+
+            if (wordsLeft <= 0) { // Handle case where no words left or wpm is 0
+                timeRemaining.textContent = `0s remaining`;
+            } else if (minutesLeft < 1) {
+                timeRemaining.textContent = `${secondsLeft}s remaining`;
+            } else {
+                timeRemaining.textContent = `${Math.floor(minutesLeft)}m ${secondsLeft % 60}s remaining`;
+            }
         }
 
         function play() {
@@ -292,10 +438,9 @@
             }
             isPlaying = true;
             playBtn.textContent = "⏸ Pause";
-            
-            // Formula: 60000 ms / WPM = ms per word
+
             const interval = 60000 / wpm;
-            
+
             timer = setInterval(() => {
                 if (currentIndex < words.length - 1) {
                     currentIndex++;
@@ -346,55 +491,195 @@
             wpm = parseInt(e.target.value);
             wpmDisplay.textContent = `${wpm} WPM`;
             if (isPlaying) {
-                // Restart timer with new speed
                 clearInterval(timer);
                 play();
             } else {
-                updateUI(); // just to update time remaining
+                updateUI();
             }
         });
 
+        pageInput.addEventListener('change', (e) => {
+            let page = parseInt(e.target.value);
+            if (page < 1) page = 1;
+            if (page > totalPages) page = totalPages;
+
+            // Jump to page start
+            const wordIndex = pageMap[page - 1];
+            if (typeof wordIndex !== 'undefined') {
+                currentIndex = wordIndex;
+                pause();
+                updateUI();
+            }
+        });
+
+        // ==========================
+        // Visual Selector Logic
+        // ==========================
+
+        btnVisualSelect.addEventListener('click', () => {
+            if (!loadedPdfDocument) {
+                alert("Please open a PDF first.");
+                return;
+            }
+            pause();
+            currentVisualPage = getCurrentPage();
+            visualSelector.style.display = 'flex';
+
+            // Trigger render with a slight delay to ensure display:flex is applied (for sizing)
+            setTimeout(() => {
+                renderVisualPage(currentVisualPage).catch(err => {
+                    console.error("Render failed:", err);
+                    alert("Failed to render visual selector. See console.");
+                });
+            }, 10);
+        });
+
+        vsClose.addEventListener('click', () => {
+            visualSelector.style.display = 'none';
+        });
+
+        vsPrev.addEventListener('click', () => {
+            if (currentVisualPage > 1) {
+                currentVisualPage--;
+                renderVisualPage(currentVisualPage);
+            }
+        });
+
+        vsNext.addEventListener('click', () => {
+            if (currentVisualPage < totalPages) {
+                currentVisualPage++;
+                renderVisualPage(currentVisualPage);
+            }
+        });
+
+        async function renderVisualPage(pageNum) {
+            try {
+                loading.style.display = 'flex'; // repurpose loading spinner
+                vsPageNum.textContent = `Page ${pageNum}`;
+                const page = await loadedPdfDocument.getPage(pageNum);
+
+                const viewport = page.getViewport({ scale: 1.5 });
+                pdfCanvas.height = viewport.height;
+                pdfCanvas.width = viewport.width;
+
+                // Align text layer
+                textLayerDiv.style.height = viewport.height + 'px';
+                textLayerDiv.style.width = viewport.width + 'px';
+                textLayerDiv.innerHTML = ''; // Clear previous
+
+                const renderContext = {
+                    canvasContext: pdfCanvas.getContext('2d'),
+                    viewport: viewport
+                };
+
+                await page.render(renderContext).promise;
+
+                // Render Text Layer - Corrected for PDF.js V3+
+                const textContent = await page.getTextContent();
+
+                // Note: renderTextLayer returns an object with a .promise property in modern versions
+                await pdfjsLib.renderTextLayer({
+                    textContent: textContent, // FIXED: was textContentSource
+                    container: textLayerDiv,
+                    viewport: viewport,
+                    textDivs: []
+                }).promise;
+
+                // Add Click Interactivity
+                const baseIndex = pageMap[pageNum - 1];
+
+                const itemWordCounts = textContent.items.map(item => {
+                    const str = item.str;
+                    if (!str.trim()) return 0;
+                    return str.replace(/\s+/g, ' ').trim().split(' ').length;
+                });
+
+                const spans = textLayerDiv.children;
+
+                Array.from(spans).forEach((span, index) => {
+                    if (index >= itemWordCounts.length) return;
+
+                    span.addEventListener('click', (e) => {
+                        e.stopPropagation();
+
+                        let offset = 0;
+                        for (let i = 0; i < index; i++) {
+                            offset += itemWordCounts[i];
+                        }
+
+                        const newIndex = baseIndex + offset;
+                        if (newIndex < words.length) {
+                            currentIndex = newIndex;
+                            updateUI();
+                            visualSelector.style.display = 'none';
+                        }
+                    });
+                });
+
+            } catch (err) {
+                console.error("Visual render error:", err);
+                alert("Error rendering page: " + err.message);
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+
+        // ==========================
         // PDF Handling
+        // ==========================
         fileInput.addEventListener('change', async (e) => {
             if (e.target.files.length === 0) return;
             const file = e.target.files[0];
-            
+
             loading.style.display = 'flex';
             pause();
 
             try {
                 const arrayBuffer = await file.arrayBuffer();
                 const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
-                
-                let fullText = "";
-                
+                loadedPdfDocument = pdf; // Store for visual selector
+
+                let fullWordList = [];
+                let newPageMap = [];
+
+                totalPages = pdf.numPages;
+                pageCountSpan.textContent = `/ ${totalPages}`;
+                pageInput.max = totalPages;
+
                 // Extract text from all pages
                 for (let i = 1; i <= pdf.numPages; i++) {
+                    // Record start index for this page
+                    newPageMap.push(fullWordList.length);
+
                     const page = await pdf.getPage(i);
                     const textContent = await page.getTextContent();
-                    
-                    // Simple text joining. 
-                    // items.map(item => item.str).join(' ') can sometimes merge words awkwardly, but sufficient for simple reader
+
                     const pageText = textContent.items.map(item => item.str).join(' ');
-                    fullText += pageText + " ";
+
+                    // Tokenize page text
+                    const pageWords = pageText
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                        .split(' ')
+                        .filter(w => w.length > 0);
+
+                    fullWordList = fullWordList.concat(pageWords);
                 }
 
-                // Clean and Tokenize
-                // Remove extra whitespace, split by spaces
-                words = fullText
-                    .replace(/\s+/g, ' ')
-                    .trim()
-                    .split(' ')
-                    .filter(w => w.length > 0);
+                words = fullWordList;
+                pageMap = newPageMap;
 
                 if (words.length === 0) {
                     alert("No text found in PDF.");
                     words = ["No", "text", "found."];
+                    pageMap = [0];
                 }
 
                 currentIndex = 0;
                 updateUI();
                 playBtn.disabled = false;
+                btnVisualSelect.disabled = false; // Enable visual selector
 
             } catch (err) {
                 console.error(err);
@@ -406,7 +691,9 @@
 
         // Init
         updateUI();
+        btnVisualSelect.disabled = true;
 
     </script>
 </body>
+
 </html>
