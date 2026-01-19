@@ -22,18 +22,22 @@ A minimal, powerful Speed Reading application based on the Rapid Serial Visual P
 
 -> Running the App
 
--> Option A: Executable (Windows)
-If you have the distinct executable file:
-1.  Double-click `Velocity.exe`.
-2.  Your browser will open automatically to the local app.
-
--> Option B: From Source (Python)
 1.  Ensure you have Python installed.
 2.  Run the script:
     ```
     python start.py
     ```
-3.  The app will open in your default browser at `http://localhost:8000`.
+3.  The app will open in your default browser at `http://localhost:<port>`.
+
+-> Building the Executable (Optional)
+
+If you want to create a standalone `.exe` file:
+1.  Install PyInstaller: `pip install pyinstaller`
+2.  Run the build command:
+    ```
+    python -m PyInstaller --onefile --noconsole --name "Velocity" --add-data "index.html;." --clean start.py
+    ```
+3.  The executable will be created in the `dist/` folder.
 
 -> Technology Stack
 
