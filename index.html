@@ -268,7 +268,7 @@
 <body>
 
     <div id="reader-container">
-        <div id="word-display">
+        <div id="word-display" aria-live="polite" aria-atomic="true" role="region" aria-label="Reading Word Display">
             <span class="w-left">PDF</span><span class="w-pivot">R</span><span class="w-right">eader</span>
         </div>
     </div>
@@ -686,6 +686,57 @@
                 alert("Error parsing PDF: " + err.message);
             } finally {
                 loading.style.display = 'none';
+            }
+        });
+
+        // Restore saved WPM preference
+        const savedWpm = localStorage.getItem('velocity_wpm');
+        if (savedWpm && !isNaN(savedWpm)) {
+            wpm = parseInt(savedWpm, 10);
+            wpmSlider.value = wpm;
+            wpmDisplay.textContent = `${wpm} WPM`;
+        }
+
+        wpmSlider.addEventListener('input', (e) => {
+            wpm = parseInt(e.target.value);
+            wpmDisplay.textContent = `${wpm} WPM`;
+            localStorage.setItem('velocity_wpm', wpm);
+            if (isPlaying) {
+                pause();
+                play();
+            }
+        });
+
+        // Keyboard navigation shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (isPlaying) { pause(); } else { play(); }
+            } else if (e.code === 'ArrowRight') {
+                e.preventDefault();
+                nextPage();
+            } else if (e.code === 'ArrowLeft') {
+                e.preventDefault();
+                prevPage();
+            } else if (e.code === 'ArrowUp') {
+                e.preventDefault();
+                wpm = Math.min(1000, wpm + 25);
+                wpmSlider.value = wpm;
+                wpmDisplay.textContent = `${wpm} WPM`;
+                localStorage.setItem('velocity_wpm', wpm);
+                if (isPlaying) { pause(); play(); }
+            } else if (e.code === 'ArrowDown') {
+                e.preventDefault();
+                wpm = Math.max(60, wpm - 25);
+                wpmSlider.value = wpm;
+                wpmDisplay.textContent = `${wpm} WPM`;
+                localStorage.setItem('velocity_wpm', wpm);
+                if (isPlaying) { pause(); play(); }
+            } else if (e.code === 'Escape') {
+                if (visualSelector.style.display === 'flex') {
+                    visualSelector.style.display = 'none';
+                }
             }
         });
 
