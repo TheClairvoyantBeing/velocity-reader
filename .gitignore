@@ -4,3 +4,18 @@ __pycache__/
 dist/
 build/
 *.spec
+
+# Standard repository hygiene
+.idea/
+.vscode/
+node_modules/
+out/
+target/
+coverage/
+htmlcov/
+.venv/
+venv/
+env/
+.env
+.env.*
+reviews.md
